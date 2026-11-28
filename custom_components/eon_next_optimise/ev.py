@@ -8,7 +8,17 @@ online vehicle does not establish whether its charging cable is plugged in.
 
 from typing import Any
 
-from .models import MAX_DEVICES, DataError, _boolean, _data, _list, _number, _object, _text
+from .models import (
+    MAX_DEVICES,
+    DataError,
+    _boolean,
+    _data,
+    _list,
+    _number,
+    _object,
+    _renewable_percentage,
+    _text,
+)
 
 
 def _label(value: Any, limit: int = 128) -> str | None:
@@ -61,9 +71,7 @@ def parse_ev(payload: Any) -> dict[str, Any]:
         "site": {
             "import_price": _number(information.get("generalPriceCents")),
             "export_price": -raw_export if raw_export is not None else None,
-            "renewable_percentage": _number(
-                information.get("renewablePercentage"), percentage=True
-            ),
+            "renewable_percentage": _renewable_percentage(information.get("renewablePercentage")),
             "in_demand_window": _boolean(information.get("isInDemandWindow")),
         },
     }

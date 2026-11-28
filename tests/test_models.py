@@ -206,6 +206,27 @@ class ModelsTest(unittest.TestCase):
         self.assertEqual(result["batteryImportKWh"], 0)
         self.assertIsNone(result["solarExportKWh"])
 
+    def test_missing_renewable_sentinel_preserves_live_power_and_earnings(self):
+        result = models.parse_live(
+            {
+                "data": {
+                    "smartshift": {
+                        "live": {
+                            "currentRenewablePercentage": -100,
+                            "sitePowerW": -300,
+                            "liveMetrics": {
+                                "__typename": "SmartShiftMetricsWithInterval",
+                                "totalEarningsCents": -12.3,
+                            },
+                        }
+                    }
+                }
+            }
+        )
+        self.assertIsNone(result["currentRenewablePercentage"])
+        self.assertEqual(result["gridExportPowerW"], 300)
+        self.assertEqual(result["totalEarningsCents"], -12.3)
+
     def test_missing_or_error_metrics_preserve_power_and_soc(self):
         for metrics, expected_error in (
             (None, None),

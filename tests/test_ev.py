@@ -217,6 +217,15 @@ def test_invalid_site_measurements_are_rejected(field, value):
         parse_ev(payload)
 
 
+def test_missing_renewable_sentinel_preserves_ev_and_site_data():
+    payload = envelope([vehicle(batteryLevel=73)])
+    payload["data"]["evLive"]["siteInformation"]["renewablePercentage"] = -100
+    result = parse_ev(payload)
+    assert result["site"]["renewable_percentage"] is None
+    assert result["site"]["import_price"] == 26
+    assert result["vehicles"][0]["state_of_charge"] == 73
+
+
 def test_negative_prices_and_zero_are_preserved_without_duplicate_tariff_assumptions():
     result = parse_ev(envelope(siteInformation={"generalPriceCents": 0, "feedInPriceCents": 3}))
     assert result["site"]["import_price"] == 0

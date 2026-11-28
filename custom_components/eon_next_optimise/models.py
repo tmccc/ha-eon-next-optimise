@@ -51,6 +51,13 @@ def _number(value: Any, *, percentage: bool = False) -> float | int | None:
     return value
 
 
+def _renewable_percentage(value: Any) -> float | int | None:
+    """Translate the provider's -100 renewable reading to unknown."""
+    if isinstance(value, (int, float)) and value == -100:
+        return None
+    return _number(value, percentage=True)
+
+
 def _boolean(value: Any) -> bool | None:
     if value is not None and not isinstance(value, bool):
         raise DataError("Invalid boolean telemetry")
@@ -217,7 +224,6 @@ LIVE_NUMBERS = (
     "stateOfChargePercentage",
     "currentGeneralUsagePrice",
     "currentFeedInPrice",
-    "currentRenewablePercentage",
 )
 LIVE_TEXT = (
     "powerState",
@@ -279,12 +285,12 @@ def parse_live(payload: Any) -> dict[str, Any]:
     """Keep raw values and add app-proven non-negative directional power."""
     live = _object(_object(_data(payload).get("smartshift")).get("live"))
     result = {
-        key: _number(
-            live.get(key),
-            percentage=key in {"stateOfChargePercentage", "currentRenewablePercentage"},
-        )
+        key: _number(live.get(key), percentage=key == "stateOfChargePercentage")
         for key in LIVE_NUMBERS
     }
+    result["currentRenewablePercentage"] = _renewable_percentage(
+        live.get("currentRenewablePercentage")
+    )
     result.update({key: _text(live.get(key)) for key in LIVE_TEXT})
     result["isSolarCurtailmentActive"] = _boolean(live.get("isSolarCurtailmentActive"))
     for source, positive, negative in (
